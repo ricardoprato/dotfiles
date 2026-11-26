@@ -18,6 +18,15 @@ Battery and controls for Samsung Galaxy Buds (written against the Buds3 Pro).
   Bluetooth link that carries the control channel alone after about 30 s, so
   connecting from the plugin also makes the buds an audio output.
 
+## Connecting and sharing the buds
+
+- The widget never pages the buds on its own: it opens its control channel
+  only when the buds connect to this machine (from Bluetooth settings or on
+  their own), so it does not take them from another computer or phone.
+- **Connect** in the popup pages the buds, even if another device holds them.
+- **Disconnect** drops the buds from this machine so another device can use
+  them. They come back when they reconnect here or you press Connect.
+
 ## Settings
 
 - `address`: MAC of the buds. Empty means the first device whose name contains
@@ -33,6 +42,7 @@ Battery and controls for Samsung Galaxy Buds (written against the Buds3 Pro).
   GalaxyBudsClient on this machine, holds the link, the widget shows
   "Another app is using the Buds link" or "The buds refused the control link".
   Quit the other app and press Connect.
+- `bin/buds status` connects the buds if needed (it is an explicit request).
 - Several monitors share one link: the first `buds watch` owns it through the
   abstract socket `omarchy-buds`, the others mirror it.
 
@@ -43,4 +53,4 @@ Battery and controls for Samsung Galaxy Buds (written against the Buds3 Pro).
 `bin/buds status` prints one full state and exits; `bin/buds watch` streams JSON
 lines and reads `key value` commands on stdin (`mode anc`, `anc_level high`,
 `ambient_level 1`, `conversation on`, `seamless off`, `touch_lock on`,
-`find start`).
+`find start`, `connect`, `disconnect`).

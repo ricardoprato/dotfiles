@@ -9,12 +9,16 @@
 #
 # The link follows what GalaxyBudsClient does on Linux: register a BlueZ
 # Profile1 client for the SPP UUID, call Device1.ConnectProfile and take the
-# socket fd BlueZ hands to NewConnection. The wire protocol lives in
+# socket fd BlueZ hands to NewConnection. The watcher only opens the control
+# link on buds already connected to this host; paging them (the `connect`
+# command) pulls them off whatever host they are using, so it only happens on
+# request. The wire protocol lives in
 # buds_protocol.py. Needs python3 with gi (Gio); no other dependencies.
 #
 # Usage:
-#   buds watch [--address MAC]    JSON lines, stdin commands
-#   buds status [--address MAC]   print the first full state and exit
+#   buds watch [--address MAC]    JSON lines, stdin commands (plus `connect`
+#                                 and `disconnect`)
+#   buds status [--address MAC]   connect if needed, print the first full state
 import argparse
 import json
 import os
@@ -63,6 +67,12 @@ class Link:
         self.bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
         iface = Gio.DBusNodeInfo.new_for_xml(PROFILE_XML).interfaces[0]
         self.bus.register_object(PROFILE_PATH, iface, self._on_profile_call, None, None)
+        self.bus.signal_subscribe(BLUEZ, "org.freedesktop.DBus.Properties", "PropertiesChanged",
+                                  None, "org.bluez.Device1", Gio.DBusSignalFlags.NONE,
+                                  self._on_props)
+        self.device = None
+        self.active = False      # the next cycle may page disconnected buds
+        self.connecting = False  # a connect cycle is in flight
         self.sock = None
         self.watch = None
         self.state = None
@@ -75,12 +85,34 @@ class Link:
         self.sent_manager_info = False
 
     # -- cycle control ------------------------------------------------------
-    def start(self):
+    def start(self, active=False):
+        self.active = active
         self.on_line({"connected": False})
         GLib.idle_add(self._cycle)
 
+    def connect(self):
+        """Page the buds even when another host holds them."""
+        if self.sock is not None or self.connecting:
+            return
+        self._clear("retry")
+        self.active = True
+        self._cycle()
+
+    def disconnect(self):
+        """Drop every profile so another host can take the buds."""
+        self.token += 1
+        self.connecting = False
+        self._drop_link()
+        self._clear("timeout")
+        self._clear("retry")
+        if self.device:
+            self.bus.call(BLUEZ, self.device[0], "org.bluez.Device1", "Disconnect", None,
+                          None, Gio.DBusCallFlags.NONE, CONNECT_TIMEOUT * 1000, None, None, None)
+        self.on_line({"connected": False})
+
     def _fail(self, code):
         self.token += 1
+        self.connecting = False
         self._drop_link()
         self._clear("timeout")
         self.on_line({"connected": False, "error": code})
@@ -106,8 +138,13 @@ class Link:
         if device is None:
             self._fail("device_not_found")
             return False
-        path, name, address, _connected = device
+        path, name, address, connected = device
         self.device = (path, name, address)
+        active, self.active = self.active, False
+        if not connected and not active:  # wait for the buds to connect to this host
+            self.on_line({"connected": False})
+            return False
+        self.connecting = True
         # No Device1.Connect: it follows the last-used bearer, and dual-mode
         # buds last used over LE Audio come up on LE, which has no SPP.
         # ConnectProfile on A2DP brings up BR/EDR with an audio profile on it;
@@ -125,6 +162,15 @@ class Link:
         except GLib.Error:
             pass  # already connected, or the SPP attempt reports the failure
         self._connect_profile(token)
+
+    def _on_props(self, conn, sender, path, iface, signal, params):
+        _iface, changed, _invalidated = params.unpack()
+        if changed.get("Connected") is not True:
+            return
+        if self.device and path != self.device[0]:
+            return
+        if self.sock is None and not self.connecting and self.retry is None:
+            self.retry = GLib.idle_add(self._cycle)
 
     def _find_device(self):
         reply = self.bus.call_sync(
@@ -186,6 +232,7 @@ class Link:
             sock.close()
             return
         self._clear("timeout")
+        self.connecting = False
         sock.setblocking(False)
         self.sock = sock
         self.rx = b""
@@ -241,6 +288,12 @@ class Link:
             self._fail("link_lost")
 
     def command(self, line):
+        if line.strip() == "connect":
+            self.connect()
+            return
+        if line.strip() == "disconnect":
+            self.disconnect()
+            return
         try:
             msg = proto.build_command(line)
         except ValueError as err:
@@ -440,7 +493,7 @@ def status(address):
             loop.quit()
 
     link = Link(address, on_line)
-    link.start()
+    link.start(active=True)
     GLib.timeout_add_seconds(deadline, loop.quit)
     loop.run()
     link.close()

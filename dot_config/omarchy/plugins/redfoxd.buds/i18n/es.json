@@ -1,8 +1,9 @@
 {
   "buds.title": "Galaxy Buds",
   "buds.connect": "Conectar",
+  "buds.disconnect": "Desconectar",
   "buds.disconnected": "Buds no conectados",
-  "buds.disconnected.hint": "Sacá los buds del estuche y presioná Conectar.",
+  "buds.disconnected.hint": "Sacá los buds del estuche y presioná Conectar. Conectar se los saca a cualquier otro dispositivo que los esté usando.",
   "buds.error.device_not_found": "No se encontraron Galaxy Buds conectados",
   "buds.error.bluez_unavailable": "El servicio de Bluetooth no está disponible",
   "buds.error.connect_failed": "No se pudo conectar con los buds",

@@ -99,10 +99,18 @@ Panel {
     }
   }
 
+  // Paging the buds can take them from another host, so only on request.
   function reconnect() {
+    if (watcher.running) {
+      send("connect")
+      return
+    }
     restartTimer.interval = 300
-    watcher.running = false
     restartTimer.restart()
+  }
+
+  function disconnect() {
+    send("disconnect")
   }
 
   visible: connected || !hideWhenDisconnected
@@ -178,15 +186,37 @@ Panel {
         width: parent.width
         spacing: Style.space(12)
 
-        Text {
+        // Title, with Disconnect on the right so it adds no height to the capped popup.
+        Item {
           width: parent.width
-          text: root.title
-          textFormat: Text.PlainText
-          color: root.foreground
-          font.family: root.fontFamily
-          font.pixelSize: Style.font.heading
-          font.bold: true
-          elide: Text.ElideRight
+          implicitHeight: Math.max(titleText.implicitHeight, disconnectButton.visible ? disconnectButton.implicitHeight : 0)
+
+          Text {
+            id: titleText
+            anchors.left: parent.left
+            anchors.right: disconnectButton.visible ? disconnectButton.left : parent.right
+            anchors.rightMargin: disconnectButton.visible ? Style.space(12) : 0
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.title
+            textFormat: Text.PlainText
+            color: root.foreground
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.heading
+            font.bold: true
+            elide: Text.ElideRight
+          }
+
+          Button {
+            id: disconnectButton
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.connected
+            text: strings.t("buds.disconnect")
+            bordered: true
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+            onClicked: root.disconnect()
+          }
         }
 
         // Disconnected: say why, offer a reconnect.
