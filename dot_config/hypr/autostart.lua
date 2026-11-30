@@ -16,3 +16,7 @@ o.exec_on_start("systemctl --user import-environment $(env | cut -d'=' -f 1)")
 o.exec_on_start("[workspace 1 silent] " .. o.launch("xdg-terminal-exec"))
 o.exec_on_start("[workspace 2 silent] omarchy-launch-browser")
 o.exec_on_start("[workspace 10 silent] " .. o.launch("thunderbird"))
+
+-- Mirror PNG images from the Wayland clipboard into the X11 one, so XWayland
+-- apps can paste screenshots copied from native Wayland apps.
+o.exec_on_start([[wl-paste --watch sh -c 'wl-paste --list-types | grep -qx image/png && wl-paste -t image/png | xclip -selection clipboard -t image/png -i']])
