@@ -4,7 +4,7 @@
 # archive on the next apply. No archive checksum on purpose: the commit sha is
 # content-addressed, and GitHub does not promise byte-stable tarballs.
 [omarchy]
-commit = "3ac43659dcbf88e84d951e3ce979b48a60a7d1f2"
+commit = "5b9959c41ebf22958b7205cdbb2c8e209f73c75c"
 # Target dir (relative to $HOME) the archive extracts into.
 landing = ".local/share/omarchy-upstream"
 
