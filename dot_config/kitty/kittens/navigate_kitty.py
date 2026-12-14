@@ -20,7 +20,7 @@ from kittens.tui.handler import result_handler
 
 # Processes that own their own pane/split navigation; tmux is included so its
 # root C-h/j/k/l bindings receive the key instead of kitty swallowing it.
-PASSTHROUGH_PROCESSES = frozenset({"nvim", "vim", "vi", "tmux"})
+PASSTHROUGH_PROCESSES = frozenset({"nvim", "vim", "vi", "tmux", "ssh"})
 
 # ASCII control chars sent when passing keys through to the editor.
 PASS_BYTES = {
@@ -34,7 +34,7 @@ VALID_DIRECTIONS = frozenset({"left", "right", "top", "bottom"})
 
 
 def _foreground_is_passthrough(window) -> bool:
-    for proc in (window.child.foreground_processes or []):
+    for proc in window.child.foreground_processes or []:
         cmdline = proc.get("cmdline") or []
         if not cmdline:
             continue
