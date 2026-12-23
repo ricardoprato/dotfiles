@@ -26,7 +26,6 @@ which is kept in LICENSES/omarchy-MIT.txt. Each one carries a header naming its
 upstream file and commit. The authoritative list is [omarchy.overrides] in
 .chezmoidata/omarchy.toml:
 
-  dot_local/bin/executable_omarchy-launch-webapp
   dot_local/bin/executable_omarchy-theme-set-browser
   dot_local/bin/executable_omarchy-sudo-passwordless
   dot_local/bin/executable_omarchy-restart-app

@@ -473,3 +473,4 @@
 .local/share/omarchy/logo.txt
 .local/share/omarchy/version
 .local/bin/omarchy-theme-set-tmux
+.local/bin/omarchy-launch-webapp
