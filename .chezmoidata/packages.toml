@@ -90,6 +90,7 @@ pacman = [
   "adobe-source-sans-fonts",
   "adobe-source-serif-fonts",
   "alsa-utils",
+  "android-tools", # adb, for the omarchy-*-phone scripts
   "anki",
   "awww",
   "bitwarden",
@@ -173,6 +174,7 @@ pacman = [
   "qt6ct",
   "quickshell",
   "satty",
+  "scrcpy", # Android phone mirror, run by omarchy-launch-phone
   "slurp",
   "snixembed",
   "spotify-launcher",
