@@ -120,6 +120,22 @@ fi
 
 sudo pacman -S --needed --noconfirm "${PACMAN_PKGS[@]}"
 
+{{ if not $wsl }}
+# Packages only Omarchy's own repo publishes, installed from a pinned file so
+# the [omarchy] repo stays out of pacman.conf (see packages.toml).
+omarchy_repo=https://pkgs.omarchy.org/stable/x86_64
+{{- range .omarchyRepoPackages }}
+if [[ $(pacman -Q {{ .name | quote }} 2>/dev/null) != {{ printf "%s %s" .name .version | quote }} ]]; then
+  log "installing {{ .name }} {{ .version }} from $omarchy_repo"
+  omarchy_pkg_dir=$(mktemp -d)
+  curl -fsSL -o "$omarchy_pkg_dir/{{ .file }}" "$omarchy_repo/{{ .file }}"
+  echo {{ printf "%s  %s" .sha256 .file | quote }} | (cd "$omarchy_pkg_dir" && sha256sum -c --quiet -)
+  sudo pacman -U --needed --noconfirm "$omarchy_pkg_dir/{{ .file }}"
+  rm -rf "$omarchy_pkg_dir"
+fi
+{{- end }}
+{{ end }}
+
 {{ if $gaming }}
 # gamemode's privileged helpers (CPU governor, GPU clocks, /proc/sys) are denied
 # outright by the shipped polkit policy — allow_active=no on every action — and
